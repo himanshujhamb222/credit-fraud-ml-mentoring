@@ -1,0 +1,149 @@
+\documentclass[10.5pt,letterpaper]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+
+\definecolor{navy}{RGB}{24,52,92}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{softbg}{RGB}{244,247,252}
+\definecolor{accent}{RGB}{37,99,235}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{nosep,leftmargin=1.3em,topsep=2pt}
+\setlist[enumerate]{nosep,leftmargin=1.4em,topsep=2pt}
+
+\newcommand{\secbar}[1]{%
+  \vspace{6pt}%
+  {\large\bfseries\color{navy}#1}\par
+  \vspace{-3pt}\textcolor{navy}{\rule{\linewidth}{0.5pt}}\vspace{2pt}%
+}
+
+\newtcolorbox{eqbox}[1]{
+  colback=softbg,
+  colframe=navy,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\small\bfseries #1},
+  coltitle=white,
+  colbacktitle=navy
+}
+
+\newtcolorbox{qabox}{
+  colback=white,
+  colframe=slate!40,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt
+}
+
+\begin{document}
+
+{\LARGE\bfseries\color{navy} Part 1 of 3: Loading the Data and Volatility Model}\\[2pt]
+{\small\color{slate}\textbf{App:} JupyterLab \quad|\quad \textbf{Domain:} Quantitative Trading and Analytics \quad|\quad \textbf{Notebook:} \texttt{part1\_loading\_data\_and\_model.ipynb}}
+
+\secbar{Goal}
+Validate S\&P 500 daily prices (2024--2025), compute percentage returns, and generate strictly trailing 250-day rolling GARCH(1,1) and GJR-GARCH(1,1,1) variance forecasts.
+
+\secbar{Inputs \& Outputs}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Role} & \textbf{File} & \textbf{Description} \\
+\midrule
+Input  & \texttt{sp500\_ohlcv\_2024\_2025.csv} & 487 S\&P 500 daily OHLCV rows (CC0; kept unchanged) \\
+Output & \texttt{part1\_loading\_data\_and\_model.ipynb} & Executed modular notebook (one operation per line) \\
+Output & \texttt{part1\_rolling\_forecasts.csv} & 236 aligned 1-step variance forecasts + convergence flags \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Equations \& Symbol Legend}
+\begin{eqbox}{Core Econometric Equations}
+\[
+r_t = 100 \times \frac{P_t - P_{t-1}}{P_{t-1}}
+\]
+\[
+\text{GARCH}(1,1)\;(o=0): \quad \sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \beta \sigma_{t-1}^2
+\]
+\[
+\text{GJR-GARCH}(1,1,1)\;(o=1): \quad \sigma_t^2 = \omega + \alpha \epsilon_{t-1}^2 + \gamma \epsilon_{t-1}^2 \mathbb{I}(\epsilon_{t-1} < 0) + \beta \sigma_{t-1}^2
+\]
+\end{eqbox}
+\begin{itemize}
+  \item \textbf{$r_t, P_t$:} percentage daily return and closing price on trading day $t$.
+  \item \textbf{$\sigma_t^2$:} 1-step-ahead conditional daily variance forecast for unseen day $t$.
+  \item \textbf{$\gamma \mathbb{I}(\epsilon_{t-1}<0)$:} asymmetric leverage boost triggered only after negative shocks.
+\end{itemize}
+
+\secbar{Expertise: What, Why \& Novice vs.\ Expert}
+\begin{itemize}
+  \item \textbf{What:} Validate chronological prices, scale returns $100\times$, fit trailing rolling GARCH/GJR, log convergence.
+  \item \textbf{Why:} Prevents look-ahead bias, distorted calendar gaps, and silent MLE failures under leverage regimes.
+  \item \textbf{Novice:} Fits in-sample, leaves returns unscaled, ignores negative-shock asymmetry.
+  \item \textbf{Expert:} Scales returns, enforces strictly trailing windows, verifies 100\% optimizer convergence.
+\end{itemize}
+
+\secbar{Judgment Calls}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Decision} & \textbf{Choice \& Trade-off} \\
+\midrule
+Model specification & Compare GARCH(1,1) ($o=0$) vs.\ GJR-GARCH(1,1,1) ($o=1$) to test leverage effects. \\
+Estimation window & Use 250 trading days ($\approx 1$ year) to balance regime speed and MLE stability. \\
+Calendar gaps & Preserve genuine weekend/holiday gaps; never forward-fill artificial prices. \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Workflow \& Constraints}
+\textbf{Steps:}
+\begin{enumerate}
+  \item Load \texttt{sp500\_ohlcv\_2024\_2025.csv}, parse dates, sort chronologically, drop duplicates and null closes.
+  \item Compute percentage returns $r_t = 100 \times \text{pct\_change}$ and drop the initial \texttt{NaN}.
+  \item Loop strictly trailing 250-day windows ($i-250$ to $i-1$) to forecast variance for day $i$.
+  \item Export aligned forecasts, realized variance ($r_t^2$), and convergence flags to CSV.
+\end{enumerate}
+\textbf{Constraints:} Never leak day $t$ into its fit window; keep input CSV untouched; write one operation per line inside modular functions.
+
+\secbar{Worked Numbers}
+\begin{eqbox}{Verified Part 1 Outputs}
+\small
+\begin{itemize}
+  \item Raw OHLCV rows: \textbf{487} trading days (\texttt{2024-01-02} to \texttt{2025-12-09}).
+  \item Prepared returns: \textbf{486} percentage returns (\texttt{2024-01-03} to \texttt{2025-12-09}).
+  \item Out-of-sample count: $486 - 250 = \mathbf{236}$ forecasts (\texttt{2024-12-31} to \texttt{2025-12-09}).
+  \item Optimizer convergence: $236 / 236 = \mathbf{100.0\%}$ for both GARCH(1,1) and GJR-GARCH(1,1,1).
+  \item First OOS day (\texttt{2024-12-31}): $r_t = -0.4285\%$, $r_t^2 = 0.1836$, $\hat{\sigma}_{\text{GARCH}}^2 = 0.7995$, $\hat{\sigma}_{\text{GJR}}^2 = 1.2007$.
+\end{itemize}
+\end{eqbox}
+
+\secbar{Quick Q\&A Checks}
+\begin{qabox}
+\textbf{Q1: Why multiply returns by 100 before fitting GARCH?}\\
+Decimal returns have tiny variances ($\sim 10^{-4}$) that stall numerical MLE solvers. Scaling by 100 moves daily variance near $1.0$ for clean convergence.\\
+\textbf{Takeaway:} Always scale returns to percentage points when fitting \texttt{arch} models with \texttt{rescale=False}.
+\end{qabox}
+\begin{qabox}
+\textbf{Q2: Why use a strictly trailing 250-day window instead of a full-sample fit?}\\
+A full-sample fit leaks future volatility regimes into earlier forecasts. Trailing 250-day windows mimic live trading and adapt across regimes.\\
+\textbf{Takeaway:} Trailing rolling windows prevent look-ahead bias while preserving parameter stability.
+\end{qabox}
+
+\secbar{Core Python Libraries}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Library} & \textbf{Role in Part 1} \\
+\midrule
+\texttt{pandas} & Load CSV, validate chronology, compute percentage returns, export forecasts \\
+\texttt{arch} & Fit rolling GARCH(1,1) and GJR-GARCH(1,1,1) MLE and produce 1-step variance forecasts \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

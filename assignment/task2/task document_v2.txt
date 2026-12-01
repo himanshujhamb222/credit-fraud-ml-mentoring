@@ -1,0 +1,99 @@
+## Goal*
+
+I will develop an adaptive volatility forecasting notebook in JupyterLab for a quantitative market analyst. Using historical S&P 500 daily price data (`2024–2025`, spanning both calm and turbulent market regimes), the notebook will compare symmetric GARCH(1,1) and asymmetric GJR-GARCH(1,1,1) models via strictly trailing rolling-window one-step-ahead forecasts and evaluate out-of-sample reliability with QLIKE and MSE loss metrics.
+
+## Main App*
+
+JupyterLab
+
+## Why is this app relevant or important for your domain? (Optional)
+
+JupyterLab supports financial econometric modelling, adaptive volatility forecasting, statistical validation, interactive visualization and reproducible quantitative research.
+
+## Starting input*
+
+A starter Python notebook (`task1_starter.ipynb`) structured with section prompts and a historical S&P 500 daily OHLCV market price dataset (`sp500_ohlcv_2024_2025.csv`, 487 trading days from `2024-01-02` to `2025-12-09`, CC0 Public Domain) containing both stable (2024) and turbulent (March–April 2025) market periods suitable for evaluating volatility forecasting models.
+
+## Chain vision*
+
+The validated out-of-sample volatility forecasts will serve as a foundation for subsequent market risk estimation (e.g., Value-at-Risk), volatility-targeted trading strategy development, backtesting and robustness analysis.
+
+## Expertise 1 of 3: What*
+
+- Prepare validated chronological percentage daily returns while preserving genuine non-trading calendar gaps.
+- Model asymmetric negative-shock (leverage) effects using GJR-GARCH(1,1,1) alongside a symmetric GARCH(1,1) benchmark.
+- Implement strictly trailing 250-trading-day rolling-window one-step-ahead variance forecasts to adapt to changing market regimes and track optimizer convergence.
+- Evaluate and compare out-of-sample forecast accuracy using QLIKE and MSE against squared-return variance proxies.
+
+## Expertise 2 of 3: Why*
+
+These techniques require financial econometric expertise to understand asymmetric volatility (leverage effects), parameter instability across regimes, estimation-window trade-offs, numerical scaling for MLE convergence, look-ahead bias prevention and appropriate loss functions under noisy variance proxies.
+
+## Expertise 3 of 3: Novice*
+
+A novice may rely on in-sample model fit, ignore asymmetric negative market shocks, fail to scale returns for GARCH MLE convergence, evaluate forecasts with look-ahead bias, or judge models solely on MSE without recognizing its extreme sensitivity to isolated shock days. An experienced analyst validates chronological integrity, fits strictly trailing rolling windows on unseen observations, verifies optimizer convergence and compares both QLIKE and MSE across changing market regimes before selecting a model.
+
+## Anticipated judgment calls*
+
+| Decision | Options and trade-offs |
+| --- | --- |
+| Model specification | Compare symmetric GARCH(1,1) (`o=0`) with asymmetric GJR-GARCH(1,1,1) (`o=1`) to test whether negative return shocks elevate future volatility more strongly than positive shocks. |
+| Estimation window | Select a 250-trading-day (~1 trading year) strictly trailing rolling window, balancing faster regime adaptation (shorter windows) against parameter stability and MLE convergence (longer windows). |
+| Model selection & loss metrics | Compare QLIKE and MSE losses against squared-return variance proxies (`r_t^2`), accounting for QLIKE's robustness to noisy proxies and scale consistency versus MSE's high sensitivity to extreme shock days. |
+
+The final model selection depends on out-of-sample QLIKE and MSE performance, regime consistency and optimizer convergence reliability.
+
+## Workflow 1 of 4: Phases*
+
+1. Load and validate historical market data (chronological sorting, duplicate/null removal, preserving genuine holiday gaps) and compute percentage daily returns (`pct_change() * 100`) for numerical stability.
+2. Generate strictly trailing 250-day rolling one-step-ahead variance forecasts using GARCH(1,1) and GJR-GARCH(1,1,1), aligning each forecast to the next unseen trading day and logging optimizer convergence.
+3. Compute out-of-sample QLIKE and MSE losses against squared-return variance proxies, visualize annualized volatility forecasts and cumulative QLIKE loss, interpret forecast reliability across calm and turbulent regimes, and export results.
+
+## Workflow 2 of 4: Rising complexity*
+
+The workflow progresses from financial time-series validation and return scaling to asymmetric volatility modelling, adaptive rolling-window forecasting with convergence checks, and out-of-sample econometric evaluation and visualization.
+
+## Workflow 3 of 4: Constraints and decisions*
+
+- Prevent look-ahead bias by fitting each model strictly on the trailing 250-day window (`t-250` to `t-1`) before forecasting variance for day `t`.
+- Maintain consistent one-step-ahead (`h=1`) forecast horizons, align forecasts with subsequent realized squared returns (`r_t^2`) and verify optimizer convergence (`convergence_flag == 0`) on every rolling window.
+- Keep the original historical input CSV (`sp500_ohlcv_2024_2025.csv`) completely unchanged and preserve genuine weekend/holiday calendar gaps without artificial forward-filling.
+
+## Workflow 4 of 4: Changes to your files*
+
+The original historical market dataset (`sp500_ohlcv_2024_2025.csv`) remains unchanged. The starter notebook (`task1_starter.ipynb`) is developed into a documented, executed adaptive volatility forecasting notebook (`task1_volatility_forecasting.ipynb`), and a new CSV (`volatility_forecasts_evaluation.csv`) is generated containing out-of-sample one-step-ahead variance forecasts, convergence flags, squared-return variance proxies and QLIKE/MSE evaluation losses.
+
+## Your input files*
+
+**Item 1**
+- File type: `.ipynb`
+- Filename: `task1_starter.ipynb`
+- Description: Starter Python notebook structured with markdown headings and prompts for adaptive volatility forecasting and validation.
+
+**Item 2**
+- File type: `.csv`
+- Filename: `sp500_ohlcv_2024_2025.csv`
+- Description: Historical S&P 500 daily OHLCV market price dataset (`2024-01-02` to `2025-12-09`, 487 trading days; CC0 Public Domain) containing both stable and turbulent periods.
+
+## Your final output files*
+
+**Item 1**
+- File type: `.ipynb`
+- Filename: `task1_volatility_forecasting.ipynb`
+- Description: Completed, executed adaptive volatility forecasting and validation notebook comparing rolling GARCH(1,1) and GJR-GARCH(1,1,1) forecasts with charts and analytical observations.
+
+**Item 2**
+- File type: `.csv`
+- Filename: `volatility_forecasts_evaluation.csv`
+- Description: Out-of-sample one-step-ahead variance forecasts, optimizer convergence flags, squared-return variance proxies and QLIKE/MSE evaluation losses.
+
+---
+
+## Core Python Libraries (Reference)
+
+| Library | Purpose |
+| --- | --- |
+| `pandas` | Historical market data loading, chronological validation, return preparation and CSV export |
+| `numpy` | Squared-return variance proxy, annualized volatility scaling (`sqrt(252)`) and QLIKE/MSE calculations |
+| `arch` | Rolling-window GARCH(1,1) and GJR-GARCH(1,1,1) MLE estimation, convergence checks and 1-step-ahead variance forecasting |
+| `matplotlib` | Annualized volatility forecast and cumulative QLIKE loss visualization |

@@ -1,0 +1,95 @@
+# Part 2 of 3: Out-of-Sample Evaluation and Plotting
+
+App: JupyterLab | Domain: Quantitative Trading and Analytics
+Notebook: part2_evaluation_and_plotting.ipynb
+
+## Goal
+Score Part 1 variance forecasts against squared-return proxies using QLIKE and MSE, visualize volatility and cumulative loss, and export the evaluation CSV.
+
+## Inputs & Outputs
+
+| Role   | File                                  | Description                                               |
+| ------ | ------------------------------------- | --------------------------------------------------------- |
+| Input  | part1_rolling_forecasts.csv           | 236 aligned variance forecasts + realized variance (Part 1) |
+| Output | part2_evaluation_and_plotting.ipynb   | Executed evaluation and visualization notebook            |
+| Output | volatility_forecasts_evaluation.csv   | Forecasts, convergence flags, proxies, QLIKE & MSE losses |
+| Output | part2_volatility_and_qlike.png        | 2-panel shared-date volatility and cumulative QLIKE chart |
+
+## Equations & Symbol Legend
+
+QLIKE loss (Patton 2011):
+    QLIKE_t = ln(sigma_hat_t^2) + r_t^2 / sigma_hat_t^2
+
+Mean Squared Error (MSE):
+    MSE_t = (r_t^2 - sigma_hat_t^2)^2
+
+Annualized volatility & cumulative QLIKE:
+    sigma_ann,t = sqrt(252 * sigma_hat_t^2)
+    CumQLIKE_t  = sum_{s=1}^{t} QLIKE_s
+
+- sigma_hat_t^2: 1-step-ahead daily variance forecast on day t
+- r_t^2: squared-return proxy for unobserved true daily variance
+- 252: equity trading days per year used to annualize volatility
+
+## Expertise
+
+What:
+- Align every forecast sigma_hat_t^2 against next-day realized r_t^2.
+- Compute both QLIKE and MSE out-of-sample loss series.
+- Annualize daily variance forecasts with sqrt(252 * var).
+- Plot shared-date annualized volatility and cumulative QLIKE panels.
+
+Why:
+- Squared returns are noisy proxies; QLIKE preserves consistent model rankings.
+- Cumulative QLIKE reveals steady superiority across calm and turbulent regimes.
+
+Novice vs. Expert:
+- Novice: ranks models on MSE alone or plots unaligned forecast dates.
+- Expert: pairs QLIKE with MSE and inspects cumulative loss over time.
+
+## Judgment Calls
+
+| Decision        | Choice & Trade-off                                                           |
+| --------------- | ---------------------------------------------------------------------------- |
+| Primary loss    | Use QLIKE for scale consistency and robustness to noisy variance proxies.    |
+| Secondary loss  | Track MSE to expose sensitivity to isolated extreme market shock days.       |
+| Visual layout   | Share x-axis across volatility and cumulative QLIKE to tie spikes to errors. |
+
+## Workflow & Constraints
+
+Steps:
+1. Load `part1_rolling_forecasts.csv` and parse `Date`.
+2. Compute `GARCH_QLIKE`, `GARCH_MSE`, `GJR_QLIKE`, `GJR_MSE` via helper functions.
+3. Print compact mean-loss comparison table across all 236 OOS days.
+4. Render and save 2-panel figure, then export `volatility_forecasts_evaluation.csv`.
+
+Constraints:
+- Keep forecast and realized variance on identical daily percentage-squared units.
+- Never alter `sp500_ohlcv_2024_2025.csv` or re-fit models in Part 2.
+- Separate computation functions from plotting and file-export functions.
+
+## Worked Numbers
+
+- Day 1 (`2024-12-31`): QLIKE_GARCH = ln(0.7995) + 0.1836 / 0.7995 = 0.0059
+- Day 1 (`2024-12-31`): MSE_GARCH   = (0.1836 - 0.7995)^2 = 0.3794
+- Mean QLIKE (236 days): GARCH = 1.0035 vs. GJR-GARCH = 0.8806 (GJR wins)
+- Mean MSE   (236 days): GARCH = 43.4588 vs. GJR-GARCH = 37.3240 (GJR wins)
+- Peak annualization (`2025-04-07`): GJR_Vol = sqrt(252 * 14.3411) = 60.12%
+
+## Quick Q&A Checks
+
+Q1: Why prefer QLIKE over MSE when true daily variance is unobserved?
+A: Squared returns `r_t^2` are extremely noisy. Patton (2011) proved QLIKE stays rank-consistent and scale-invariant, whereas MSE is dominated by tail outliers.
+Takeaway: Treat QLIKE as the primary ranking metric and MSE as a tail-sensitivity check.
+
+Q2: Why plot cumulative QLIKE alongside annualized volatility?
+A: Mean loss hides when a model wins. Cumulative QLIKE shows whether gains persist smoothly or come from a single crash day.
+Takeaway: Shared-date charts verify regime-wide consistency at a glance.
+
+## Core Python Libraries
+
+| Library    | Role in Part 2                                                       |
+| ---------- | -------------------------------------------------------------------- |
+| pandas     | Load Part 1 forecasts, build summary tables, export evaluation CSV   |
+| numpy      | Compute log/ratio QLIKE, squared errors, and sqrt(252) annualization |
+| matplotlib | Plot and save 2-panel annualized volatility and cumulative QLIKE     |

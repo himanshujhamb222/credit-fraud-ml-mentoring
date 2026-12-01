@@ -1,0 +1,157 @@
+\documentclass[10.5pt,letterpaper]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+
+\definecolor{navy}{RGB}{24,52,92}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{softbg}{RGB}{244,247,252}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{nosep,leftmargin=1.3em,topsep=2pt}
+\setlist[enumerate]{nosep,leftmargin=1.4em,topsep=2pt}
+
+\newcommand{\secbar}[1]{%
+  \vspace{6pt}%
+  {\large\bfseries\color{navy}#1}\par
+  \vspace{-3pt}\textcolor{navy}{\rule{\linewidth}{0.5pt}}\vspace{2pt}%
+}
+
+\newtcolorbox{eqbox}[1]{
+  colback=softbg,
+  colframe=navy,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\small\bfseries #1},
+  coltitle=white,
+  colbacktitle=navy
+}
+
+\newtcolorbox{qabox}{
+  colback=white,
+  colframe=slate!40,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt
+}
+
+\begin{document}
+
+{\LARGE\bfseries\color{navy} Part 2 of 3: Out-of-Sample Evaluation and Plotting}\\[2pt]
+{\small\color{slate}\textbf{App:} JupyterLab \quad|\quad \textbf{Domain:} Quantitative Trading and Analytics \quad|\quad \textbf{Notebook:} \texttt{part2\_evaluation\_and\_plotting.ipynb}}
+
+\secbar{Goal}
+Score Part 1 variance forecasts against squared-return proxies using QLIKE and MSE, visualize volatility and cumulative loss, and export the evaluation dataset.
+
+\secbar{Inputs \& Outputs}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Role} & \textbf{File} & \textbf{Description} \\
+\midrule
+Input  & \texttt{part1\_rolling\_forecasts.csv} & 236 aligned variance forecasts + realized variance (from Part 1) \\
+Output & \texttt{part2\_evaluation\_and\_plotting.ipynb} & Executed evaluation and plotting notebook \\
+Output & \texttt{volatility\_forecasts\_evaluation.csv} & Forecasts, convergence flags, proxies, QLIKE \& MSE losses \\
+Output & \texttt{part2\_volatility\_and\_qlike.png} & 2-panel shared-date annualized volatility and cumulative QLIKE chart \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Equations \& Symbol Legend}
+\begin{eqbox}{Loss Functions \& Annualized Scaling}
+\[
+\text{QLIKE}_t = \ln(\hat{\sigma}_t^2) + \frac{r_t^2}{\hat{\sigma}_t^2},
+\qquad
+\text{MSE}_t = \left(r_t^2 - \hat{\sigma}_t^2\right)^2
+\]
+\[
+\hat{\sigma}_{\text{ann}, t} = \sqrt{252 \cdot \hat{\sigma}_t^2},
+\qquad
+\text{CumQLIKE}_t = \sum_{s=1}^{t} \text{QLIKE}_s
+\]
+\end{eqbox}
+\begin{itemize}
+  \item \textbf{$\hat{\sigma}_t^2$:} 1-step-ahead daily variance forecast for trading day $t$.
+  \item \textbf{$r_t^2$:} squared-return proxy for unobserved true daily variance.
+  \item \textbf{$252$:} standard equity trading days per year used to annualize volatility.
+\end{itemize}
+
+\secbar{Expertise: What, Why \& Novice vs.\ Expert}
+\begin{itemize}
+  \item \textbf{What:} Align $\hat{\sigma}_t^2$ to $r_t^2$, compute QLIKE/MSE, annualize volatility, plot shared-date panels.
+  \item \textbf{Why:} Squared returns are noisy proxies; QLIKE preserves consistent rankings where MSE overweights outliers.
+  \item \textbf{Novice:} Ranks models on MSE alone or plots misaligned forecast dates.
+  \item \textbf{Expert:} Pairs QLIKE with MSE and tracks cumulative QLIKE across changing market regimes.
+\end{itemize}
+
+\secbar{Judgment Calls}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Decision} & \textbf{Choice \& Trade-off} \\
+\midrule
+Primary loss & Use QLIKE (Patton 2011) for scale consistency and robustness to noisy variance proxies. \\
+Secondary loss & Track MSE to expose sensitivity to isolated extreme return spikes. \\
+Visual layout & Share x-axis across annualized volatility and cumulative QLIKE to tie spikes to errors. \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Workflow \& Constraints}
+\textbf{Steps:}
+\begin{enumerate}
+  \item Load \texttt{part1\_rolling\_forecasts.csv} and parse \texttt{Date}.
+  \item Compute \texttt{GARCH\_QLIKE}, \texttt{GARCH\_MSE}, \texttt{GJR\_QLIKE}, and \texttt{GJR\_MSE} using modular helpers.
+  \item Print compact mean-loss table across all 236 out-of-sample days.
+  \item Render and save the 2-panel chart, then export \texttt{volatility\_forecasts\_evaluation.csv}.
+\end{enumerate}
+\textbf{Constraints:} Keep forecast and realized variance on identical daily percentage-squared units; do not re-fit models in Part 2; separate math, plotting, and export functions.
+
+\secbar{Worked Numbers \& Evaluation Chart}
+\begin{eqbox}{Verified Part 2 Metrics}
+\small
+\begin{itemize}
+  \item Day 1 (\texttt{2024-12-31}): $\text{QLIKE}_{\text{GARCH}} = \ln(0.7995) + 0.1836 / 0.7995 = \mathbf{0.0059}$.
+  \item Day 1 (\texttt{2024-12-31}): $\text{MSE}_{\text{GARCH}} = (0.1836 - 0.7995)^2 = \mathbf{0.3794}$.
+  \item Mean QLIKE (236 days): GARCH $= \mathbf{1.0035}$ vs.\ GJR-GARCH $= \mathbf{0.8806}$ (GJR wins).
+  \item Mean MSE (236 days): GARCH $= \mathbf{43.4588}$ vs.\ GJR-GARCH $= \mathbf{37.3240}$ (GJR wins).
+  \item Peak annualization (\texttt{2025-04-07}): $\hat{\sigma}_{\text{ann, GJR}} = \sqrt{252 \times 14.3411} = \mathbf{60.12\%}$.
+\end{itemize}
+\end{eqbox}
+
+\vspace{4pt}
+\begin{center}
+\includegraphics[width=0.92\linewidth]{/Users/himanshujhamb/Desktop/Personal/Home_Assignment/Naresh/assignment/task2/part2_volatility_and_qlike.png}
+\end{center}
+
+\secbar{Quick Q\&A Checks}
+\begin{qabox}
+\textbf{Q1: Why prefer QLIKE over MSE when true daily variance is unobserved?}\\
+Squared returns $r_t^2$ are very noisy. Patton (2011) proved QLIKE stays rank-consistent and scale-invariant, whereas MSE is dominated by rare tail spikes.\\
+\textbf{Takeaway:} Treat QLIKE as the primary selection metric and MSE as a tail-sensitivity check.
+\end{qabox}
+\begin{qabox}
+\textbf{Q2: Why plot cumulative QLIKE alongside annualized volatility?}\\
+Mean loss hides when gains occur. Cumulative QLIKE reveals whether a model improves steadily across regimes or only on one shock day.\\
+\textbf{Takeaway:} Shared-date panels prove regime-wide consistency visually.
+\end{qabox}
+
+\secbar{Core Python Libraries}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Library} & \textbf{Role in Part 2} \\
+\midrule
+\texttt{pandas} & Load Part 1 forecasts, build mean-loss summary table, export evaluation CSV \\
+\texttt{numpy} & Compute QLIKE log/ratio terms, squared errors, and $\sqrt{252}$ annualization \\
+\texttt{matplotlib} & Render and save 2-panel annualized volatility and cumulative QLIKE charts \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

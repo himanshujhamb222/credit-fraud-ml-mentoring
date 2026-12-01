@@ -1,4 +1,4 @@
-"""Streamlit entry: Optuna + CRF + EDA + transformer + DIET + Naive Bayes + Anomaly labs.
+"""Streamlit entry: Optuna + CRF + EDA + transformer + DIET + Naive Bayes + Anomaly + Volatility labs.
 
 Works on Streamlit 1.32+ (no st.navigation required). The script directory
 is ``app/``, so page imports are ``app_pages.*``.
@@ -31,6 +31,7 @@ page = st.sidebar.radio(
         "DIET lab",
         "Naive Bayes lab",
         "Anomaly detection lab",
+        "Volatility forecasting lab",
     ],
     index=0,
     key="nav_page",
@@ -61,6 +62,10 @@ try:
         from app_pages.anomaly_lab import render as render_anomaly
 
         render_anomaly()
+    elif page == "Volatility forecasting lab":
+        from app_pages.volatility_lab import render as render_volatility
+
+        render_volatility()
     else:
         from app_pages.eda import render as render_eda
 

@@ -1,0 +1,92 @@
+# Part 1 of 3: Loading the Data and Volatility Model
+
+App: JupyterLab | Domain: Quantitative Trading and Analytics
+Notebook: part1_loading_data_and_model.ipynb
+
+## Goal
+Validate S&P 500 daily prices (`2024-2025`), compute percentage returns, and generate strictly trailing 250-day rolling GARCH(1,1) and GJR-GARCH(1,1,1) variance forecasts.
+
+## Inputs & Outputs
+
+| Role   | File                               | Description                                              |
+| ------ | ---------------------------------- | -------------------------------------------------------- |
+| Input  | sp500_ohlcv_2024_2025.csv          | 487 S&P 500 daily OHLCV rows (CC0; kept unchanged)       |
+| Output | part1_loading_data_and_model.ipynb | Executed modular notebook (one operation per line)       |
+| Output | part1_rolling_forecasts.csv        | 236 aligned 1-step variance forecasts + convergence flags |
+
+## Equations & Symbol Legend
+
+Percentage daily return:
+    r_t = 100 * (P_t - P_{t-1}) / P_{t-1}
+
+Symmetric GARCH(1,1) (o = 0):
+    sigma_t^2 = omega + alpha * e_{t-1}^2 + beta * sigma_{t-1}^2
+
+Asymmetric GJR-GARCH(1,1,1) (o = 1):
+    sigma_t^2 = omega + alpha * e_{t-1}^2 + gamma * e_{t-1}^2 * I(e_{t-1} < 0) + beta * sigma_{t-1}^2
+
+- r_t, P_t: percentage daily return and closing price on day t
+- sigma_t^2: 1-step-ahead conditional daily variance forecast for day t
+- gamma * I(e_{t-1} < 0): leverage boost triggered only after negative shocks
+
+## Expertise
+
+What:
+- Validate chronological order, drop duplicates/nulls, and keep holiday gaps.
+- Scale returns by 100x for numerical GARCH MLE stability.
+- Fit symmetric GARCH(1,1) and asymmetric GJR-GARCH(1,1,1) on trailing windows.
+- Log optimizer convergence (`convergence_flag == 0`) on every forecast step.
+
+Why:
+- Prevents look-ahead bias, distorted calendar gaps, and silent MLE failures.
+- Captures equity leverage where negative shocks raise future volatility faster.
+
+Novice vs. Expert:
+- Novice: fits in-sample, leaves decimal returns unscaled, ignores negative-shock asymmetry.
+- Expert: scales returns, fits strictly trailing windows, verifies 100% convergence.
+
+## Judgment Calls
+
+| Decision           | Choice & Trade-off                                                        |
+| ------------------ | ------------------------------------------------------------------------- |
+| Model spec         | Compare GARCH(1,1) (o=0) vs. GJR-GARCH(1,1,1) (o=1) for leverage effects. |
+| Estimation window  | Use 250 trading days (~1 year) to balance regime speed and MLE stability. |
+| Calendar gaps      | Preserve genuine holiday/weekend gaps; never forward-fill artificial data. |
+
+## Workflow & Constraints
+
+Steps:
+1. Load `sp500_ohlcv_2024_2025.csv`, parse dates, sort, deduplicate, drop null closes.
+2. Compute percentage returns `Ret_Pct = pct_change() * 100` and drop first NaN.
+3. Loop trailing 250-day windows (`i-250` to `i-1`) to predict day `i`.
+4. Export aligned forecasts, realized variance (`r_t^2`), and convergence flags.
+
+Constraints:
+- Never include day `t` inside the estimation window for day `t`.
+- Keep `sp500_ohlcv_2024_2025.csv` completely unchanged.
+- Write one operation per line inside modular, single-responsibility functions.
+
+## Worked Numbers
+
+- Raw prices: 487 trading days (`2024-01-02` to `2025-12-09`)
+- Valid returns: 486 daily returns (`2024-01-03` to `2025-12-09`)
+- Rolling OOS count: 486 - 250 = 236 forecasts (`2024-12-31` to `2025-12-09`)
+- Convergence check: 236 / 236 = 100.0% for both models
+- First OOS day (`2024-12-31`): r_t = -0.4285%, r_t^2 = 0.1836, GARCH_Var = 0.7995, GJR_Var = 1.2007
+
+## Quick Q&A Checks
+
+Q1: Why multiply returns by 100 before fitting GARCH?
+A: Decimal returns have tiny variances (~1e-4) that cause MLE optimizers to stall. Scaling by 100 puts variance near 1.0 for clean convergence.
+Takeaway: Always scale returns to percentage points when fitting `arch` models with `rescale=False`.
+
+Q2: Why use a strictly trailing 250-day window instead of a full-sample fit?
+A: A full-sample fit leaks future volatility regimes into past forecasts. Trailing 250-day windows mimic live trading and adapt across regimes.
+Takeaway: Trailing windows eliminate look-ahead bias while preserving parameter stability.
+
+## Core Python Libraries
+
+| Library | Role in Part 1                                                     |
+| ------- | ------------------------------------------------------------------ |
+| pandas  | Load CSV, validate chronology, compute returns, export forecasts   |
+| arch    | Fit rolling GARCH(1,1) & GJR-GARCH(1,1,1) MLE and 1-step forecasts |

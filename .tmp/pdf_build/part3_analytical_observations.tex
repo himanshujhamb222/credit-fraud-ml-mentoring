@@ -1,0 +1,164 @@
+\documentclass[10.5pt,letterpaper]{article}
+\usepackage[margin=0.68in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+
+\definecolor{navy}{RGB}{24,52,92}
+\definecolor{slate}{RGB}{71,85,105}
+\definecolor{softbg}{RGB}{244,247,252}
+
+\renewcommand{\familydefault}{\sfdefault}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{4pt}
+\setlist[itemize]{nosep,leftmargin=1.3em,topsep=2pt}
+\setlist[enumerate]{nosep,leftmargin=1.4em,topsep=2pt}
+
+\newcommand{\secbar}[1]{%
+  \vspace{6pt}%
+  {\large\bfseries\color{navy}#1}\par
+  \vspace{-3pt}\textcolor{navy}{\rule{\linewidth}{0.5pt}}\vspace{2pt}%
+}
+
+\newtcolorbox{eqbox}[1]{
+  colback=softbg,
+  colframe=navy,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,
+  title={\small\bfseries #1},
+  coltitle=white,
+  colbacktitle=navy
+}
+
+\newtcolorbox{qabox}{
+  colback=white,
+  colframe=slate!40,
+  boxrule=0.5pt,
+  arc=2pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt
+}
+
+\begin{document}
+
+{\LARGE\bfseries\color{navy} Part 3 of 3: Analytical Observations and Model Selection}\\[2pt]
+{\small\color{slate}\textbf{App:} JupyterLab \quad|\quad \textbf{Domain:} Quantitative Trading and Analytics \quad|\quad \textbf{Notebook:} \texttt{part3\_analytical\_observations.ipynb}}
+
+\secbar{Goal}
+Diagnose convergence, April 2025 shock behavior, regime consistency, and MSE tail concentration to select the superior volatility model for downstream risk workflows.
+
+\secbar{Inputs \& Outputs}
+\begin{tabularx}{\linewidth}{@{}l l X@{}}
+\toprule
+\textbf{Role} & \textbf{File} & \textbf{Description} \\
+\midrule
+Input  & \texttt{volatility\_forecasts\_evaluation.csv} & Full 236-day evaluation dataset generated in Part 2 \\
+Output & \texttt{part3\_analytical\_observations.ipynb} & Executed diagnostic tables and final model selection \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Equations \& Symbol Legend}
+\begin{eqbox}{Diagnostic Comparison Metrics}
+\[
+\Delta \text{Loss}(\%) = 100 \times \left(1 - \frac{\overline{L}_{\text{GJR}}}{\overline{L}_{\text{GARCH}}}\right),
+\qquad
+\text{WinRate} = \frac{100}{T}\sum_{t=1}^{T}\mathbb{I}\!\left(\text{QLIKE}_{\text{GJR}, t} < \text{QLIKE}_{\text{GARCH}, t}\right)
+\]
+\[
+\text{MSE Share}_{k} = 100 \times \frac{\sum_{i=1}^{k} \text{MSE}_{(i)}}{\sum_{t=1}^{T} \text{MSE}_t}
+\]
+\end{eqbox}
+\begin{itemize}
+  \item \textbf{$\Delta \text{Loss}(\%)$:} positive values mean GJR-GARCH lowers average forecast error.
+  \item \textbf{$\text{WinRate}$:} percentage of the $T = 236$ OOS days where GJR-GARCH beats GARCH.
+  \item \textbf{$\text{MSE Share}_k$:} share of total MSE driven by the $k$ most extreme shock days.
+\end{itemize}
+
+\secbar{Expertise: What, Why \& Novice vs.\ Expert}
+\begin{itemize}
+  \item \textbf{What:} Audit convergence, April shock peaks, calm vs.\ turbulent regimes, and MSE tail share.
+  \item \textbf{Why:} Aggregate means can mask regime failures or single-day outlier distortions.
+  \item \textbf{Novice:} Picks a model from one summary average without auditing shock days.
+  \item \textbf{Expert:} Verifies convergence, asymmetric leverage behavior, regime consistency, and tail concentration.
+\end{itemize}
+
+\secbar{Judgment Calls}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Decision} & \textbf{Choice \& Trade-off} \\
+\midrule
+Model selection & Select GJR-GARCH(1,1,1): beats GARCH on QLIKE, MSE, daily win rate, and every regime. \\
+Regime slicing & Split Early (Dec 24--Feb 25), Turbulent (Mar--May 25), and Calm (Jun--Dec 25). \\
+Shock audit & Inspect April 2--14, 2025 and top-5 MSE days to verify asymmetric leverage edge. \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Workflow \& Constraints}
+\textbf{Steps:}
+\begin{enumerate}
+  \item Load \texttt{volatility\_forecasts\_evaluation.csv} and verify 236 OOS days and 100\% convergence.
+  \item Compute relative QLIKE/MSE reductions and daily QLIKE win rate.
+  \item Inspect April 2025 sell-off ($-5.97\%$) and rebound ($+9.52\%$) peak volatility responses.
+  \item Compare regime-level losses and top-$k$ MSE concentration; record final model selection.
+\end{enumerate}
+\textbf{Constraints:} Anchor every claim to reproducible code output; keep diagnostic helpers modular with one operation per line; maintain downstream VaR and backtesting readiness.
+
+\secbar{Worked Numbers \& Regime Summary}
+\begin{eqbox}{Verified Part 3 Diagnostics}
+\small
+\begin{itemize}
+  \item QLIKE gain: $100 \times (1 - 0.8806 / 1.0035) = \mathbf{12.25\%}$; daily win rate $= 161 / 236 = \mathbf{68.2\%}$.
+  \item MSE gain: $100 \times (1 - 37.3240 / 43.4588) = \mathbf{14.12\%}$.
+  \item April peaks: GJR $\mathbf{60.12\%}$ (\texttt{2025-04-07}, post $-5.97\%$); GARCH $\mathbf{74.95\%}$ (\texttt{2025-04-10}, post $+9.52\%$).
+  \item MSE tail share: top-1 day $= \mathbf{69.4\%}$ / $\mathbf{72.9\%}$; top-5 days $= \mathbf{90.1\%}$ / $\mathbf{92.4\%}$ (GARCH / GJR).
+\end{itemize}
+\end{eqbox}
+
+\vspace{3pt}
+\begin{tabularx}{\linewidth}{@{}X r r r r r@{}}
+\toprule
+\textbf{Regime} & \textbf{Days} & \textbf{GARCH QLIKE} & \textbf{GJR QLIKE} & \textbf{GARCH MSE} & \textbf{GJR MSE} \\
+\midrule
+Early (Dec 2024--Feb 2025) & 40 & 0.6869 & \textbf{0.6789} & 0.8544 & 0.8558 \\
+Turbulent (Mar--May 2025) & 63 & 2.5792 & \textbf{2.2605} & 160.4804 & \textbf{137.6242} \\
+Calm (Jun--Dec 2025) & 133 & 0.3523 & \textbf{0.2877} & 0.8409 & \textbf{0.7813} \\
+\bottomrule
+\end{tabularx}
+
+\secbar{Analytical Observations \& Chain Readiness}
+\begin{itemize}
+  \item \textbf{Convergence:} 100.0\% MLE convergence across all 236 trailing windows for both models.
+  \item \textbf{Leverage edge:} GJR reacted quickly to $-5.97\%$ and avoided GARCH's $+9.52\%$ rebound overshoot.
+  \item \textbf{Regime stability:} GJR outperformed GARCH on QLIKE across early, turbulent, and calm periods.
+  \item \textbf{Selected model:} \textbf{GJR-GARCH(1,1,1)} — ready for VaR, volatility-targeted sizing, and backtesting.
+\end{itemize}
+
+\secbar{Quick Q\&A Checks}
+\begin{qabox}
+\textbf{Q1: Why did symmetric GARCH spike to 74.95\% on 2025-04-10 while GJR stayed at 51.00\%?}\\
+Symmetric GARCH squares the $+9.52\%$ relief rally ($\epsilon_{t-1}^2 = 90.54$) identically to a crash. GJR-GARCH triggers its leverage parameter $\gamma$ only on negative shocks.\\
+\textbf{Takeaway:} Asymmetric leverage avoids false volatility surges after sharp positive rebounds.
+\end{qabox}
+\begin{qabox}
+\textbf{Q2: Why does top-5 MSE share exceeding 90\% matter for model selection?}\\
+Over 90\% of total MSE comes from five shock days out of 236, so one extreme day can flip an MSE-only ranking.\\
+\textbf{Takeaway:} Base selection on QLIKE, daily win rate, and regime consistency rather than MSE alone.
+\end{qabox}
+
+\secbar{Core Python Libraries}
+\begin{tabularx}{\linewidth}{@{}l X@{}}
+\toprule
+\textbf{Library} & \textbf{Role in Part 3} \\
+\midrule
+\texttt{pandas} & Load evaluation CSV, slice market regimes, build diagnostic summary tables \\
+\texttt{numpy} & Annualize volatility ($\sqrt{252}$) for April shock peak inspection \\
+\bottomrule
+\end{tabularx}
+
+\end{document}

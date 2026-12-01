@@ -60,6 +60,7 @@ streamlit run app/streamlit_app.py
 - **DIET lab** — Dual Intent and Entity Transformer ([paper](https://arxiv.org/pdf/2004.09936)): featurization → transformer → CRF entities → intent ranking → mask/total loss, with worked math.
 - **Naive Bayes lab** — four movie reviews: Bayes → `fit()` counts → Laplace word probs → log-odds → code → worked `predict("good movie")`.
 - **Anomaly detection lab** — AI/ML for financial anomaly detection: foundations, Z-score, IQR, Mahalanobis, Isolation Forest (deep dive), One-Class SVM, Autoencoders (deep dive), LOF/Graph/Temporal, evaluation, and interview mastery.
+- **Volatility forecasting lab** — Layman-to-technical S&P 500 (2024-2025) GARCH(1,1) vs GJR-GARCH(1,1,1) walkthrough: returns, leverage asymmetry, 250-day rolling anti-leakage, QLIKE vs MSE, VaR sizing, and interview prep.
 
 ## FastAPI (inference)
 

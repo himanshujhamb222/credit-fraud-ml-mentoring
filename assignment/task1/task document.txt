@@ -1,0 +1,100 @@
+For the Quant Trading and Analytics professional domain, I recommend a project on Quantitative Trading Strategy Development, Backtesting and Risk Analytics using Python in JupyterLab.
+
+This can be divided into four tasks to manage complexity and avoid overcommitting to deliverables.
+----------------------------------
+Proposed project chain
+Task	Description
+Task 1	Historical Market Data Analysis and Technical Indicator Development
+Task 2	Quantitative Trading Strategy Development and Backtesting
+Task 3	Portfolio Risk and Strategy Performance Analytics
+Task 4	Strategy Optimization and Robustness Validation
+-----------------------------------
+The submission focuses only on Task 1.
+
+Goal*
+I will develop a historical market data analysis notebook in JupyterLab for a quantitative trading analyst. The notebook will process historical equity index OHLCV price data (S&P 500, 2024–2025), validate time-series integrity, calculate daily percentage returns, 20-day and 50-day moving averages, and 20-day annualized rolling volatility, and visualize market trends to support quantitative trading strategy development.
+
+Main App*
+JupyterLab
+
+Why is this app relevant or important for your domain?
+JupyterLab is widely used in quantitative finance for exploratory market data analysis, financial modelling, trading strategy research and backtesting. Its interactive Python environment enables analysts to process historical data, calculate financial indicators, visualize market behaviour and document analytical decisions in a reproducible notebook.
+
+Chain vision*
+The market data analysis notebook will serve as a foundation for developing quantitative trading strategies, backtesting trading signals, evaluating portfolio risk and optimizing strategy performance under different market conditions.
+
+Expertise 1 of 3: What*
+- Validate historical market data, including missing values, duplicate records and chronological ordering.
+- Calculate daily percentage returns and 20-day annualized rolling market volatility.
+- Select appropriate moving-average periods (20-day and 50-day) for short- and medium-term market trend analysis.
+- Interpret technical indicators and volatility regimes to identify historical market trends.
+
+Expertise 2 of 3: Why*
+These activities require experience in financial time-series analysis, statistical modelling and market behaviour. Incorrect data handling, inappropriate indicator periods, look-ahead bias or misinterpretation of volatility can produce misleading market insights and unreliable trading strategies.
+
+Expertise 3 of 3: Novice*
+A novice may calculate indicators on unsorted data, forward-fill or interpolate missing prices into artificial values, confuse raw price differences with percentage returns, or select indicator periods without considering market behaviour.
+
+An experienced professional validates data integrity, preserves genuine non-trading calendar gaps, understands the statistical assumptions behind trailing rolling indicators and interprets results within the appropriate market context.
+
+Anticipated judgment calls*
+
+Judgment call 1
+Missing market data and trading-calendar gaps
+Options and trade-offs
+Remove incomplete or duplicate trading-day records without inventing artificial prices, while retaining genuine non-trading calendar gaps (weekends and market holidays) rather than reindexing and forward-filling.
+Expertise required
+Distinguish data-quality problems from genuine non-trading days without introducing artificial prices or distorting return/volatility calculations.
+
+Judgment call 2
+Moving-average periods
+Options and trade-offs
+Compare a 20-day moving average (~1 trading month) against a 50-day moving average (~2.5 trading months) instead of overly short or overly long windows.
+Expertise required
+Balance responsiveness to genuine trend shifts against short-term market noise and lag.
+
+Judgment call 3
+Volatility window and scaling
+Options and trade-offs
+Select a 20-day trailing rolling standard deviation of daily returns annualized by sqrt(252) trading days instead of shorter (noisy) or longer (slow-reacting) windows.
+Expertise required
+Balance sensitivity to recent market risk regimes against statistical stability of volatility estimates, while avoiding look-ahead bias.
+
+The reliability of moving averages and volatility calculations depends directly on the initial market data validation.
+
+Workflow 1 of 4: Phases*
+1. Load and validate historical market data (chronological ordering, missing values, duplicates, and trading-calendar integrity).
+2. Calculate daily percentage returns, trailing moving averages (20-day and 50-day) and 20-day annualized rolling volatility.
+3. Visualize and interpret market trends and volatility regimes, then export the processed dataset and save the completed notebook.
+Each phase builds on the validated data and calculations from the previous phase.
+
+Workflow 2 of 4: Rising complexity*
+The workflow begins with basic data inspection and validation, progresses to financial return calculations and trailing rolling statistical indicators, and concludes with interpreting relationships between market trends and volatility regimes through visual analysis.
+
+Workflow 3 of 4: Constraints and decisions*
+1. Maintain strict chronological ordering, remove incomplete or duplicate records without introducing artificial prices, retain genuine non-trading calendar gaps, and use trailing windows only to avoid look-ahead bias.
+2. Use consistent trading-day windows (20-day, 50-day, 252 trading days/year) and preserve the original input CSV unchanged to ensure reliable and reproducible market analysis.
+
+Workflow 4 of 4: Changes to your files*
+The original historical market dataset (sp500_ohlcv_2024_2025.csv) will remain unchanged. A new processed dataset (processed_market_data.csv) will be generated containing validated OHLCV prices, daily percentage returns, 20-day and 50-day moving averages, and 20-day annualized rolling volatility.
+
+The starter Jupyter notebook (task1_starter.ipynb) will be developed into a documented, executed market analytics notebook (task1_market_analysis.ipynb) with calculations, visualizations and analytical observations.
+------------------------------------------
+Suggested inputs and final outputs
+
+Input files
+Number	File type	Filename	Description
+1	.ipynb	task1_starter.ipynb	Starter Python notebook structured with section headings and prompts for historical market analysis.
+2	.csv	sp500_ohlcv_2024_2025.csv	Historical S&P 500 daily OHLCV market data (2024–2025 slice) from a CC0 Public Domain source (PyTorch BoTorch tutorials sap500.csv).
+
+Final output files
+Number	File type	Filename	Description
+1	.ipynb	task1_market_analysis.ipynb	Completed, executed market analytics notebook with financial indicators, visualizations and analytical observations.
+2	.csv	processed_market_data.csv	Processed market dataset with validated OHLCV prices, daily returns, 20-day/50-day moving averages and 20-day annualized rolling volatility.
+-------------------------------------------
+Library	Purpose
+pandas	Market data loading, validation, time-series indexing and rolling financial indicators
+numpy	Annualized volatility scaling (sqrt(252)) and numerical calculations
+matplotlib	Market trend (price & moving averages) and rolling volatility visualization
+--------------------------------------------
+Recording recommendation: Keep Task 1 achievable within approximately 20–23 minutes. Do not promise trading signal generation, backtesting, Sharpe ratio, maximum drawdown or portfolio optimization in the Task 1 description.
