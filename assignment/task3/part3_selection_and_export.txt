@@ -1,0 +1,103 @@
+# Part 3 of 3: Strategy Selection and Export
+
+App: JupyterLab | Domain: Quantitative Trading and Analytics
+Notebook: part3_selection_and_export.ipynb
+
+## Goal
+Compare VaR distributions and volatility-targeted rebalancing configs on the development window, apply the selection rules, freeze one configuration, and export the evaluation CSV plus JSON config.
+
+## Inputs & Outputs
+
+| Role   | File                               | Description                                              |
+| ------ | ---------------------------------- | -------------------------------------------------------- |
+| Input  | part1_var_estimates.csv            | VaR series, violations, development/holdout flags        |
+| Input  | part2_strategy_paths.csv           | Weights, turnover, costs and net returns by config       |
+| Output | part3_selection_and_export.ipynb   | Executed comparison, selection and export notebook       |
+| Output | var_strategy_evaluation.csv        | Combined metrics / path fields for the chosen workflow   |
+| Output | selected_strategy_config.json      | Frozen model, VaR, target vol, cap and rebalancing rule  |
+
+## Equations & Symbol Legend
+
+Realized strategy volatility (annualized):
+    sigma_real = sqrt(252) * std(r_net)
+
+Variance reduction vs buy-and-hold:
+    VR = 1 - Var(r_net) / Var(r_bh)
+
+Net Sharpe (rf = 0):
+    Sharpe_net = mean(r_net) / std(r_net) * sqrt(252)
+
+Threshold retention rule:
+    Keep threshold if VR_threshold >= 0.90 * max(VR_daily, 0) and Cost_threshold < Cost_daily
+
+- All selection metrics use development rows only
+- Buy-and-hold benchmark: w = 1 every day, no costs
+
+## Expertise
+
+What:
+- Score Normal vs Student-t VaR with quantile loss and violation rates on development data.
+- Score 10%/15% targets × daily/threshold paths on realized vol, VR, turnover, costs and net Sharpe.
+- Apply the 90% variance-reduction retention rule; freeze one JSON config.
+
+Why:
+- Selection without a frozen rule invites holdout peeking and unstable strategy choices.
+- Cost-aware VR comparison prevents over-trading that looks good only on gross risk metrics.
+
+Novice vs. Expert:
+- Novice: picks the highest gross Sharpe on the full sample.
+- Expert: ranks on development-only VaR calibration plus cost-aware risk reduction, then freezes.
+
+## Judgment Calls
+
+| Decision           | Choice & Trade-off                                                        |
+| ------------------ | ------------------------------------------------------------------------- |
+| VaR distribution   | Prefer the development specification with better quantile loss / breaches.|
+| Target volatility  | Prefer the target with better net Sharpe subject to risk-reduction goals. |
+| Rebalancing        | Keep threshold if it retains ≥90% of daily’s positive VR at lower costs.  |
+
+## Workflow & Constraints
+
+Steps:
+1. Load Part 1 and Part 2 CSVs; restrict metrics to `split == development`.
+2. Compare Normal vs Student-t VaR (95%/99% quantile loss and violation rates).
+3. Compare four strategy configs on realized vol, VR, turnover, costs and net Sharpe.
+4. Apply selection rules; write `var_strategy_evaluation.csv` and `selected_strategy_config.json`.
+
+Constraints:
+- Never use holdout rows to choose distribution, target or rebalancing rule.
+- Document the selected values explicitly in JSON for later validation tasks.
+- Keep Part 1/2 inputs unchanged; modular typed helpers, one operation per line.
+
+## Worked Numbers
+
+- Development metrics only (165 days through `2025-08-28`); holdout (71 days) untouched
+- Selected VaR: Student-t (nu = 8.2391) — lower average development quantile loss
+- Selected strategy: 10% target + threshold rebalancing (VR = 75.0%, cost 0.0056 < daily 0.0078)
+- Dev realized vol ≈ 10.8%; net Sharpe ≈ 0.49; total turnover ≈ 5.62
+- Frozen exports: `var_strategy_evaluation.csv`, `selected_strategy_config.json`
+
+## Analytical Observations & Chain Readiness
+
+- VaR: Student-t wins on average development quantile loss; nu frozen at 8.2391.
+- Sizing: 10% target lands realized vol near 10.8% under the no-leverage cap.
+- Rebalancing: threshold keeps VR ≈ 75% while cutting development trading costs vs daily.
+- Ready for later holdout validation / robustness without retuning frozen JSON fields.
+
+## Quick Q&A Checks
+
+Q1: Why require threshold VR ≥ 90% of daily’s positive VR?
+A: Threshold should not give away most of the risk reduction just to cut a little turnover.
+Takeaway: Cost savings are valuable only when risk control remains mostly intact.
+
+Q2: What stays frozen for the next validation task?
+A: VaR distribution (and nu), target volatility, exposure cap, rebalancing rule and cost assumption.
+Takeaway: Holdout evaluates the frozen rule; it does not retune it.
+
+## Core Python Libraries
+
+| Library | Role in Part 3                                                        |
+| ------- | --------------------------------------------------------------------- |
+| pandas  | Join Part 1/2 tables, build metric summaries, export evaluation CSV   |
+| numpy   | Realized vol, variance reduction, Sharpe and retention-rule checks    |
+| json    | Serialize the frozen selected strategy configuration                  |

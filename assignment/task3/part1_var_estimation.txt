@@ -1,0 +1,98 @@
+# Part 1 of 3: VaR Estimation from Task 2 Forecasts
+
+App: JupyterLab | Domain: Quantitative Trading and Analytics
+Notebook: part1_var_estimation.ipynb
+
+## Goal
+Load Task 2 GJR-GARCH variance forecasts, annualize volatility, estimate 95%/99% one-day VaR under Normal and Student-t assumptions, and score violations on the development window.
+
+## Inputs & Outputs
+
+| Role   | File                                  | Description                                              |
+| ------ | ------------------------------------- | -------------------------------------------------------- |
+| Input  | volatility_forecasts_evaluation.csv   | 236 OOS rows from Task 2 (`GJR_Var`, `Ret_Pct`, losses) |
+| Input  | sp500_ohlcv_2024_2025.csv             | Unchanged S&P 500 OHLCV (reference / self-containment)   |
+| Output | part1_var_estimation.ipynb            | Executed modular VaR notebook                            |
+| Output | part1_var_estimates.csv               | Annualized vol, Normal/t VaR, violations, split flag     |
+
+## Equations & Symbol Legend
+
+Annualized volatility from daily % variance:
+    sigma_ann,t = sqrt(252 * sigma_hat_t^2)
+
+Normal one-day VaR (return units, %):
+    VaR_alpha,t^N = z_alpha * sigma_hat_t
+
+Student-t one-day VaR (return units, %):
+    VaR_alpha,t^t = t_{nu,alpha} * sigma_hat_t * sqrt((nu - 2) / nu)
+
+Quantile (tick) loss for level alpha:
+    L_alpha,t = (alpha - I(r_t < -VaR_alpha,t)) * (r_t + VaR_alpha,t)
+
+- sigma_hat_t^2: Task 2 GJR one-step daily variance for day t (pre-return)
+- z_alpha, t_{nu,alpha}: Normal / Student-t critical values at level alpha
+- Violation: I(r_t < -VaR_alpha,t); expected rate ≈ alpha under correct calibration
+
+## Expertise
+
+What:
+- Align each GJR_Var forecast with the same-day return without look-ahead.
+- Split 236 OOS days into development (~70%) and holdout (~30%).
+- Estimate Normal and Student-t VaR at 95% and 99%.
+- Fit Student-t degrees of freedom once on the development sample.
+
+Why:
+- Fat tails change breach rates; wrong df or future data corrupts VaR selection.
+- Downstream sizing needs reliable conditional scale and distribution choice.
+
+Novice vs. Expert:
+- Novice: uses Normal only, estimates df on the full sample, or mixes forecast dates.
+- Expert: freezes df on development data and compares quantile loss plus breach rates.
+
+## Judgment Calls
+
+| Decision           | Choice & Trade-off                                                        |
+| ------------------ | ------------------------------------------------------------------------- |
+| Volatility source  | Use Task 2 selected `GJR_Var` only (not GARCH_Var).                       |
+| Dev / holdout      | First 165 OOS days (~70%) for selection; last 71 frozen for later tasks.  |
+| Student-t df       | Estimate nu once on development standardized residuals; freeze thereafter.|
+
+## Workflow & Constraints
+
+Steps:
+1. Load `volatility_forecasts_evaluation.csv`; keep `Date`, `Ret_Pct`, `GJR_Var`.
+2. Annualize volatility; mark development vs holdout rows.
+3. Estimate nu on development standardized residuals `r_t / sigma_hat_t`.
+4. Compute Normal and Student-t VaR at 95%/99%; flag violations; export CSV.
+
+Constraints:
+- Never use holdout returns to choose nu or the VaR distribution.
+- VaR for day t uses only `GJR_Var` known for day t before observing `r_t`.
+- Keep Task 2 input CSVs unchanged; one operation per line in typed helpers.
+
+## Worked Numbers
+
+- OOS length: 236 days (`2024-12-31` to `2025-12-09`)
+- Development: 165 days (`2024-12-31` to `2025-08-28`); Holdout: 71 days
+- Frozen Student-t df (development MLE): nu = 8.2391
+- First OOS day: Ann_Vol = 17.39%, VaR_N_95 = 1.80%, VaR_T_95 = 1.77%
+- Dev 95% violation rates: Normal 6.67% vs Student-t 7.27% (expected 5%)
+- Dev mean quantile loss (95/99 avg): Student-t edges Normal → carried into Part 3
+
+## Quick Q&A Checks
+
+Q1: Why scale Student-t VaR by sqrt((nu - 2) / nu)?
+A: A Student-t with variance 1 needs that factor so the scale matches the GARCH conditional standard deviation.
+Takeaway: Match distribution scale to sigma_hat_t before applying critical values.
+
+Q2: Why freeze nu on the development window?
+A: Re-estimating nu on holdout leaks future tail information into the selected VaR rule.
+Takeaway: Treat nu like any other hyperparameter: fit on development only.
+
+## Core Python Libraries
+
+| Library | Role in Part 1                                                        |
+| ------- | --------------------------------------------------------------------- |
+| pandas  | Load Task 2 CSV, assign split flags, export VaR estimates             |
+| numpy   | Annualize volatility and standardized residual calculations           |
+| scipy   | Normal / Student-t critical values and degrees-of-freedom estimation  |

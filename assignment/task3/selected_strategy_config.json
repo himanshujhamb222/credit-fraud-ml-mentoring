@@ -1,0 +1,18 @@
+{
+  "volatility_model": "GJR-GARCH(1,1,1)",
+  "var_distribution": "Student-t",
+  "student_t_df": 8.2391,
+  "target_vol": 0.1,
+  "max_exposure": 1.0,
+  "rebalance_rule": "threshold",
+  "rebalance_threshold": 0.1,
+  "cost_bps": 10.0,
+  "dev_end_date": "2025-08-28",
+  "dev_metrics": {
+    "realized_vol": 0.10781645615848885,
+    "variance_reduction": 0.7504188385970711,
+    "total_turnover": 5.622938385506269,
+    "total_cost": 0.005622938385504399,
+    "net_sharpe": 0.4897762681420691
+  }
+}
