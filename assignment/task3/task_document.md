@@ -67,7 +67,7 @@ The workflow moves from forecast-aligned VaR estimation to dynamic exposure sizi
 
 ## Workflow 4 of 4: Changes to your files
 
-Task 2 inputs remain unchanged. Three documented notebooks are produced (`part1_var_estimation.ipynb`, `part2_vol_targeting_rebalancing.ipynb`, `part3_selection_and_export.ipynb`) plus intermediate CSVs, a final evaluation CSV and a frozen strategy JSON.
+Task 2 inputs remain unchanged. Phase 1–3 are delivered as six CSV-chained notebooks (~50–60 code lines each, imports+constants in one setup cell) plus intermediate CSVs, a final evaluation CSV and a frozen strategy JSON.
 
 ## Your input files
 
@@ -88,8 +88,8 @@ Task 2 inputs remain unchanged. Three documented notebooks are produced (`part1_
 ### Item 1
 
 - **File type:** `.ipynb`
-- **Filename:** `part1_var_estimation.ipynb`, `part2_vol_targeting_rebalancing.ipynb`, `part3_selection_and_export.ipynb`
-- **Description:** Executed Part 1–3 notebooks for VaR, vol targeting/rebalancing and selection/export.
+- **Filename:** `part1_panel_and_nu.ipynb`, `part1_var_and_diagnostics.ipynb`, `part2_weights_and_daily.ipynb`, `part2_threshold_combine_check.ipynb`, `part3_select_and_score.ipynb`, `part3_freeze_and_export.ipynb`
+- **Description:** Executed consolidated notebooks for VaR, vol targeting/rebalancing and selection/export (~50–60 code lines each).
 
 ### Item 2
 

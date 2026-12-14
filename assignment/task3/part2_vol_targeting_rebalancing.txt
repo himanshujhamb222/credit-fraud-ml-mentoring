@@ -1,97 +1,29 @@
-# Part 2 of 3: Volatility Targeting and Rebalancing
+# Part 2 of 3: Volatility Targeting and Rebalancing (Consolidated Notebooks)
 
 App: JupyterLab | Domain: Quantitative Trading and Analytics
-Notebook: part2_vol_targeting_rebalancing.ipynb
 
 ## Goal
-Convert Part 1 annualized GJR volatility into capped volatility-targeted weights, run daily vs threshold rebalancing, and record turnover, 10 bps costs and net strategy returns.
+Map annualized GJR vol into capped 10%/15% target weights, simulate daily and threshold rebalancing with 10 bps costs, and confirm threshold cuts development turnover.
 
-## Inputs & Outputs
+## Notebooks (run in order)
 
-| Role   | File                               | Description                                              |
-| ------ | ---------------------------------- | -------------------------------------------------------- |
-| Input  | part1_var_estimates.csv            | Annualized vol, VaR columns, development/holdout flags   |
-| Output | part2_vol_targeting_rebalancing.ipynb | Executed sizing and rebalancing notebook              |
-| Output | part2_strategy_paths.csv           | Target/actual weights, turnover, costs, gross/net returns |
+| Notebook | Role | Outputs |
+| -------- | ---- | ------- |
+| part2_weights_and_daily.ipynb | Capped weights + daily paths | part2a_weights.csv, part2b_daily_paths.csv |
+| part2_threshold_combine_check.ipynb | Threshold both targets, combine, turnover check | part2_strategy_paths.csv, part2c_turnover_summary.csv |
 
-## Equations & Symbol Legend
+Imports + constants share one setup cell; markdown explains why daily is the benchmark and why threshold exists.
 
-Volatility-targeted weight (capped):
-    w_t^* = min(1, sigma_target / sigma_ann,t)
+## Judgment Calls (first principles)
 
-Daily rebalancing:
-    w_t = w_t^*
-
-Threshold rebalancing:
-    w_t = w_t^*  if |w_t^* - w_{t-1}| >= 0.10, else w_t = w_{t-1}
-
-Turnover, cost and net return:
-    TO_t = |w_t - w_{t-1}|
-    Cost_t = 0.0010 * TO_t
-    r_net,t = w_{t-1} * (r_t / 100) - Cost_t
-
-- sigma_target: annualized target in {0.10, 0.15}
-- Max exposure 1.0 prevents leverage
-- Cost uses actual weight changes, not theoretical target jumps
-
-## Expertise
-
-What:
-- Map annualized forecast vol into capped target weights for 10% and 15%.
-- Simulate daily and threshold (`|Δw| ≥ 0.10`) rebalancing paths.
-- Charge 10 bps on traded notional; store gross and net returns.
-
-Why:
-- Uncapped sizing can imply leverage; daily rebalancing can destroy net edge via costs.
-- Threshold rules trade responsiveness for lower turnover.
-
-Novice vs. Expert:
-- Novice: applies future-day weights to today’s return or costs target deltas.
-- Expert: uses lagged actual weights for PnL and costs only realized trades.
-
-## Judgment Calls
-
-| Decision           | Choice & Trade-off                                                        |
-| ------------------ | ------------------------------------------------------------------------- |
-| Target vol         | Compare 10% vs 15% under a hard 100% exposure cap.                        |
-| Rebalancing        | Daily vs `|Δw| ≥ 0.10` threshold; daily more responsive, higher turnover. |
-| Transaction cost   | Fixed 10 bps per unit turnover on actual weight changes.                  |
-
-## Workflow & Constraints
-
-Steps:
-1. Load `part1_var_estimates.csv` and keep date, return, annualized vol, split flag.
-2. Compute capped target weights for 10% and 15% targets.
-3. Simulate daily and threshold actual-weight paths for each target.
-4. Compute turnover, 10 bps costs, gross/net returns; export all paths.
-
-Constraints:
-- PnL uses previous actual weight `w_{t-1}` times today’s return (no look-ahead).
-- Cap every target weight at 100%; never short or lever.
-- Keep Part 1 CSV unchanged; modular typed helpers, one operation per line.
+| Decision | Choice & Trade-off |
+| -------- | ------------------ |
+| Target vol | 10% vs 15% under a hard 100% exposure cap. |
+| Rebalancing | Daily vs `|Δw| ≥ 0.10`; daily responsive, higher turnover. |
+| Costs | 10 bps on actual weight changes; PnL uses prior actual weight. |
 
 ## Worked Numbers
 
-- Targets: sigma_target in {10%, 15%}; exposure cap = 100%
-- Threshold: rebalance only if |w^*_t - w_{t-1}| >= 0.10
-- Cost rate: 10 bps = 0.0010 per unit absolute weight change
-- Dev mean turnover (10% target): daily 0.0471 vs threshold 0.0341
-- Dev total cost (10% target): daily 0.0078 vs threshold 0.0056
-- Configurations: 2 targets × 2 rebalance rules = 4 strategy paths (944 rows)
-
-## Quick Q&A Checks
-
-Q1: Why multiply `w_{t-1}` by `r_t / 100`?
-A: `Ret_Pct` is in percent; converting to decimal returns keeps PnL in portfolio fraction units.
-Takeaway: Keep return units consistent with weight and cost definitions.
-
-Q2: Why cost actual weight changes instead of target weight changes?
-A: Threshold rules hold a stale weight; charging target deltas would invent trades that never happened.
-Takeaway: Turnover and costs must follow the executed holdings path.
-
-## Core Python Libraries
-
-| Library | Role in Part 2                                                        |
-| ------- | --------------------------------------------------------------------- |
-| pandas  | Merge Part 1 inputs, store multi-config strategy paths, export CSV    |
-| numpy   | Weight caps, turnover, cost and net-return arithmetic                 |
+- Dev turnover (10%): daily ~0.047 vs threshold ~0.034
+- Dev cost (10%): daily ~0.0078 vs threshold ~0.0056
+- Combined paths: 944 rows (4 configs × 236 days)
